@@ -1,87 +1,35 @@
-#!/bin/bash
-
+#!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="bun-elysia-auth"
-HEALTH_PATH="http://localhost:3000/health"
-MAX_ATTEMPTS=60
-SLEEP_SECONDS=2
+project_name="${COMPOSE_PROJECT_NAME:-platform-api}"
+max_attempts=60
 
 if docker compose version >/dev/null 2>&1; then
-  COMPOSE_CMD=(docker compose)
+  compose=(docker compose)
 elif command -v docker-compose >/dev/null 2>&1; then
-  COMPOSE_CMD=(docker-compose)
+  compose=(docker-compose)
 else
-  echo "Neither 'docker compose' nor 'docker-compose' is available."
+  echo "Docker Compose is required." >&2
   exit 1
 fi
 
-compose() {
-  "${COMPOSE_CMD[@]}" "$@"
-}
+running() { docker ps --format '{{.Names}}' | grep -Fxq "${project_name}-$1"; }
+if running blue; then target=green; current=blue; elif running green; then target=blue; current=green; else target=blue; current=""; fi
 
-is_running() {
-  local name="$1"
-  docker ps --format '{{.Names}}' | grep -wq "$name"
-}
+"${compose[@]}" build "${target}"
+"${compose[@]}" run --rm "${target}" bun run db:migrate
+"${compose[@]}" up -d "${target}"
 
-echo "Starting blue/green deployment for ${APP_NAME}..."
-
-if is_running "${APP_NAME}-blue"; then
-  TARGET="green"
-  CURRENT="blue"
-elif is_running "${APP_NAME}-green"; then
-  TARGET="blue"
-  CURRENT="green"
-else
-  TARGET="blue"
-  CURRENT=""
-fi
-
-echo "Current active instance: ${CURRENT:-none}"
-echo "Deploying to: ${TARGET}"
-
-echo "Building ${TARGET} image..."
-compose build "${TARGET}"
-
-echo "Running database migrations..."
-compose run --rm "${TARGET}" bun run db:migrate
-
-echo "Starting ${TARGET} container..."
-compose up -d "${TARGET}"
-
-echo "Waiting for ${TARGET} to become healthy..."
-ATTEMPTS=0
-
-while [ "${ATTEMPTS}" -lt "${MAX_ATTEMPTS}" ]; do
-  HEALTH=$(docker inspect --format='{{.State.Health.Status}}' "${APP_NAME}-${TARGET}" 2>/dev/null || true)
-
-  if [ "${HEALTH}" = "healthy" ]; then
-    echo "${TARGET} is healthy."
-    break
-  fi
-
-  if [ "${HEALTH}" = "unhealthy" ]; then
-    echo "Deployment failed: ${TARGET} reported unhealthy."
-    docker logs --tail 50 "${APP_NAME}-${TARGET}" || true
-    compose stop "${TARGET}" || true
+for ((attempt=1; attempt<=max_attempts; attempt++)); do
+  health="$(docker inspect --format='{{.State.Health.Status}}' "${project_name}-${target}" 2>/dev/null || true)"
+  if [[ "${health}" == healthy ]]; then break; fi
+  if [[ "${health}" == unhealthy || "${attempt}" == "${max_attempts}" ]]; then
+    docker logs --tail 50 "${project_name}-${target}" || true
+    "${compose[@]}" stop "${target}" || true
     exit 1
   fi
-
-  ATTEMPTS=$((ATTEMPTS + 1))
-  echo "Health status: ${HEALTH:-starting} (${ATTEMPTS}/${MAX_ATTEMPTS})"
-  sleep "${SLEEP_SECONDS}"
+  sleep 2
 done
 
-if [ "${ATTEMPTS}" -eq "${MAX_ATTEMPTS}" ]; then
-  echo "Timed out waiting for ${TARGET} health check at ${HEALTH_PATH}."
-  compose stop "${TARGET}" || true
-  exit 1
-fi
-
-if [ -n "${CURRENT}" ] && is_running "${APP_NAME}-${CURRENT}"; then
-  echo "Stopping old instance: ${CURRENT}"
-  compose stop "${CURRENT}"
-fi
-
-echo "Deployment complete. Active instance: ${TARGET}"
+if [[ -n "${current}" ]] && running "${current}"; then "${compose[@]}" stop "${current}"; fi
+echo "Deployment complete: ${target} is active."

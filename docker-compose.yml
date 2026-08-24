@@ -1,26 +1,23 @@
-# ============================================
-# Bun Elysia Auth Template - Docker Compose
-# Configured for Blue/Green deployments
-# ============================================
-
-x-service-template: &service-template
+x-platform-service: &platform-service
   build: .
+  env_file:
+    - .env
+  environment:
+    NODE_ENV: production
+    PORT: "3000"
+  restart: unless-stopped
+  stop_grace_period: 30s
   healthcheck:
-    test:
-      [
-        "CMD-SHELL",
-        "bun -e \"fetch('http://localhost:3000/health').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))\"",
-      ]
+    test: ["CMD-SHELL", "bun -e \"fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
     interval: 5s
     timeout: 5s
     retries: 5
     start_period: 10s
-  restart: unless-stopped
-  env_file:
-    - .env
-  environment:
-    - NODE_ENV=production
-    - PORT=3000
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "5"
   networks:
     - traefik
     - db_network
@@ -32,30 +29,33 @@ x-service-template: &service-template
 
 services:
   blue:
-    <<: *service-template
-    container_name: bun-elysia-auth-blue
+    <<: *platform-service
+    container_name: ${COMPOSE_PROJECT_NAME:-platform-api}-blue
     environment:
-      - INSTANCE_ID=blue
+      NODE_ENV: production
+      PORT: "3000"
+      INSTANCE_ID: blue
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.bun-elysia-auth-blue.rule=Host(`api.example.com`)"
-      - "traefik.http.routers.bun-elysia-auth-blue.entrypoints=websecure"
-      - "traefik.http.routers.bun-elysia-auth-blue.tls.certresolver=myresolver"
-      - "traefik.http.routers.bun-elysia-auth-blue.middlewares=default-chain@file"
-      - "traefik.http.services.bun-elysia-auth-blue.loadbalancer.server.port=3000"
-
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.tls.certresolver=myresolver
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.middlewares=default-chain@file
+      - traefik.http.services.${COMPOSE_PROJECT_NAME:-platform-api}-blue.loadbalancer.server.port=3000
   green:
-    <<: *service-template
-    container_name: bun-elysia-auth-green
+    <<: *platform-service
+    container_name: ${COMPOSE_PROJECT_NAME:-platform-api}-green
     environment:
-      - INSTANCE_ID=green
+      NODE_ENV: production
+      PORT: "3000"
+      INSTANCE_ID: green
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.bun-elysia-auth-green.rule=Host(`api.example.com`)"
-      - "traefik.http.routers.bun-elysia-auth-green.entrypoints=websecure"
-      - "traefik.http.routers.bun-elysia-auth-green.tls.certresolver=myresolver"
-      - "traefik.http.routers.bun-elysia-auth-green.middlewares=default-chain@file"
-      - "traefik.http.services.bun-elysia-auth-green.loadbalancer.server.port=3000"
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.tls.certresolver=myresolver
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.middlewares=default-chain@file
+      - traefik.http.services.${COMPOSE_PROJECT_NAME:-platform-api}-green.loadbalancer.server.port=3000
 
 networks:
   traefik:

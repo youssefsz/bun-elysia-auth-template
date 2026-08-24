@@ -1,25 +1,41 @@
 import { describe, expect, it } from "bun:test";
-import { createApp } from "./app";
+import { createApp as createPlatformApp } from "./app";
+import { loadConfig } from "./config/env";
 import {
   AuthProviderRegistry,
   type AuthIdentityVerifier,
-} from "./core/auth/auth-provider-registry";
+} from "@/modules/auth/providers/auth-provider-registry";
 import type {
   SendEmailInput,
   TransactionalEmailClient,
-} from "./core/email/resend-email-client";
+} from "@/modules/auth/email-client";
 
-Bun.env.DATABASE_URL = "";
-Bun.env.CORS_ORIGINS = "http://localhost:5173";
-Bun.env.GOOGLE_CLIENT_IDS = "";
-Bun.env.APPLE_CLIENT_IDS = "";
-Bun.env.APP_PUBLIC_URL = "https://api.example.com";
-Bun.env.FRONTEND_PUBLIC_URL = "https://app.example.com";
-Bun.env.SESSION_COOKIE_NAME = "auth_session";
-Bun.env.SESSION_ISSUER = "bun-elysia-auth";
-Bun.env.RESEND_API_KEY = "";
-Bun.env.RESEND_FROM_EMAIL = "";
-Bun.env.RESEND_FROM_NAME = "";
+const baseTestConfig = {
+  ...loadConfig(),
+  allowedCorsOrigins: ["http://localhost:5173"],
+  appPublicUrl: "https://api.example.invalid",
+  appleClientIds: [],
+  appleKeyId: undefined,
+  applePrivateKeyBase64: undefined,
+  appleTeamId: undefined,
+  appleTokenEncryptionKeyBase64: undefined,
+  databaseUrl: undefined,
+  envName: "test" as const,
+  frontendPublicUrl: "https://app.example.invalid",
+  googleClientIds: [],
+  isProduction: false,
+  resendApiKey: undefined,
+  resendFromEmail: undefined,
+  resendFromName: "Example App",
+  sessionCookieName: "auth_session",
+  sessionIssuer: "platform-test",
+};
+
+const createApp = (options: Parameters<typeof createPlatformApp>[0] = {}) => createPlatformApp({
+  ...options,
+  config: { ...baseTestConfig, ...options.config },
+  startWorkers: false,
+});
 
 class FakeEmailClient implements TransactionalEmailClient {
   messages: SendEmailInput[] = [];
@@ -40,7 +56,7 @@ const mockGoogleVerifier: AuthIdentityVerifier = {
   provider: "google",
   async verify() {
     return {
-      email: "owner@example.com",
+      email: "owner@example.invalid",
       emailVerified: true,
       name: "Owner",
       providerUserId: "google_owner_123",
@@ -55,7 +71,7 @@ const mockAppleVerifier: AuthIdentityVerifier = {
   provider: "apple",
   async verify() {
     return {
-      email: "owner@example.com",
+      email: "owner@example.invalid",
       emailVerified: true,
       name: null,
       providerUserId: "apple_owner_123",
@@ -120,7 +136,7 @@ const createAuthenticatedRequest = async (
 ) => {
   const instance = createApp();
   const user = await instance.repositories.userRepository.create({
-    email: "owner@example.com",
+    email: "owner@example.invalid",
     emailVerified: true,
     name: "Owner",
   });
@@ -139,12 +155,18 @@ const createAuthenticatedRequest = async (
     headers.set("cookie", `${instance.config.sessionCookieName}=${token}`);
   }
 
+  let body = init?.body;
+  if (path === "/api/v1/account" && init?.method === "PATCH" && typeof body === "string") {
+    body = JSON.stringify({ ...JSON.parse(body), expectedUpdatedAt: user.updatedAt.toISOString() });
+  }
+
   return {
     ...instance,
     token,
     user,
     request: new Request(`http://localhost${path}`, {
       ...init,
+      body,
       headers,
     }),
   };
@@ -167,7 +189,7 @@ describe("App", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      service: "bun-elysia-auth",
+      service: "platform-api",
       status: "ok",
       version: "v1",
     });
@@ -184,6 +206,25 @@ describe("App", () => {
     });
   });
 
+  it("reports enabled modules from the version index", async () => {
+    const { app } = createApp();
+    const response = await app.handle(new Request("http://localhost/api/v1"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      modules: {
+        account: true,
+        admin: false,
+        analytics: false,
+        auth: true,
+        billing: false,
+        telemetry: false,
+      },
+      status: "ok",
+      version: "v1",
+    });
+  });
+
   it("returns a standardized 404 for unknown routes", async () => {
     const { app } = createApp();
     const response = await app.handle(
@@ -195,6 +236,7 @@ describe("App", () => {
       error: {
         code: "NOT_FOUND",
         message: "Route not found.",
+        requestId: expect.any(String),
       },
     });
   });
@@ -245,7 +287,7 @@ describe("App", () => {
         },
       }),
     ).toThrow(
-      "CORS_ORIGINS must list explicit origins. Wildcards are not allowed for credentialed auth APIs.",
+      "CORS_ORIGINS must list exact origins. Wildcards are not allowed.",
     );
   });
 
@@ -256,11 +298,13 @@ describe("App", () => {
           ...createApp().config,
           envName: "production",
           isProduction: true,
+          databaseUrl: "postgres://platform:platform@localhost/platform",
+          privacyReferenceHmacSecret: "a-different-production-privacy-secret-value",
           sessionSecret: "dev-session-secret-change-me-before-production",
         },
       }),
     ).toThrow(
-      "SESSION_SECRET must be set to a unique value with at least 32 characters in production.",
+      "SESSION_SECRET must contain at least 32 characters and must not use the development value.",
     );
   });
 
@@ -280,10 +324,11 @@ describe("App", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: {
+      error: expect.objectContaining({
         code: "INVALID_REQUEST",
         message: "Invalid input.",
-      },
+        requestId: expect.any(String),
+      }),
     });
   });
 
@@ -306,7 +351,7 @@ describe("App", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.user.email).toBe("owner@example.com");
+    expect(body.user.email).toBe("owner@example.invalid");
     expect(body.user.id).toMatch(uuidV7Regex);
     expect(body.session).toEqual({
       expiresInSeconds: config.sessionTtlSeconds,
@@ -338,7 +383,7 @@ describe("App", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.user.email).toBe("owner@example.com");
+    expect(body.user.email).toBe("owner@example.invalid");
     expect(body.user.name).toBe("Apple Owner");
     expect(body.session).toEqual({
       expiresInSeconds: config.sessionTtlSeconds,
@@ -363,7 +408,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -374,7 +419,7 @@ describe("App", () => {
     expectVerificationEmailResponse(await registerResponse.json());
     expect(emailClient.messages).toHaveLength(1);
     expect(emailClient.messages[0]?.text).toContain(
-      "https://app.example.com/verify-email?token=",
+      "https://app.example.invalid/verify-email?token=",
     );
 
     const loginResponse = await app.handle(
@@ -384,7 +429,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           password: "password123",
         }),
       }),
@@ -395,6 +440,7 @@ describe("App", () => {
       error: {
         code: "EMAIL_NOT_VERIFIED",
         message: "Verify your email before signing in.",
+        requestId: expect.any(String),
       },
     });
   });
@@ -415,7 +461,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -428,6 +474,7 @@ describe("App", () => {
         code: "PUBLIC_URL_NOT_CONFIGURED",
         message:
           "APP_PUBLIC_URL or FRONTEND_PUBLIC_URL must be configured before sending auth emails.",
+        requestId: expect.any(String),
       },
     });
     expect(emailClient.messages).toHaveLength(0);
@@ -446,7 +493,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -475,7 +522,7 @@ describe("App", () => {
       token: expect.any(String),
       tokenType: "Bearer",
     });
-    expect(verifyBody.user.email).toBe("owner@example.com");
+    expect(verifyBody.user.email).toBe("owner@example.invalid");
     expect(verifyResponse.headers.get("set-cookie")).toContain(
       `${config.sessionCookieName}=`,
     );
@@ -487,7 +534,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           password: "password123",
         }),
       }),
@@ -500,7 +547,7 @@ describe("App", () => {
       token: expect.any(String),
       tokenType: "Bearer",
     });
-    expect(loginBody.user.email).toBe("owner@example.com");
+    expect(loginBody.user.email).toBe("owner@example.invalid");
   });
 
   it("redirects backend verification links to the frontend route when configured", async () => {
@@ -511,7 +558,7 @@ describe("App", () => {
 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(
-      "https://app.example.com/verify-email?token=test-token",
+      "https://app.example.invalid/verify-email?token=test-token",
     );
   });
 
@@ -528,7 +575,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -580,7 +627,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -594,7 +641,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -619,7 +666,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -647,7 +694,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -677,7 +724,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "unknown@example.com",
+          email: "unknown@example.invalid",
         }),
       }),
     );
@@ -695,8 +742,8 @@ describe("App", () => {
         authEmailMaxPerDay: 10,
         authEmailMaxPerHour: 1,
         authEmailResendCooldownSeconds: 0,
-        appPublicUrl: "https://api.example.com",
-        frontendPublicUrl: "https://app.example.com",
+        appPublicUrl: "https://api.example.invalid",
+        frontendPublicUrl: "https://app.example.invalid",
         rateLimitAuthEmailPerMinute: 10,
       },
       emailClient,
@@ -709,7 +756,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -723,7 +770,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -742,8 +789,8 @@ describe("App", () => {
         authEmailMaxPerDay: 1,
         authEmailMaxPerHour: 10,
         authEmailResendCooldownSeconds: 0,
-        appPublicUrl: "https://api.example.com",
-        frontendPublicUrl: "https://app.example.com",
+        appPublicUrl: "https://api.example.invalid",
+        frontendPublicUrl: "https://app.example.invalid",
         rateLimitAuthEmailPerMinute: 10,
       },
       emailClient,
@@ -756,7 +803,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -770,7 +817,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -797,7 +844,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -809,7 +856,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -820,6 +867,7 @@ describe("App", () => {
       error: {
         code: "RATE_LIMITED",
         message: "Rate limit exceeded.",
+        requestId: expect.any(String),
       },
     });
   });
@@ -837,7 +885,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -865,7 +913,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -875,7 +923,7 @@ describe("App", () => {
     expectPasswordResetEmailResponse(resetRequestBody);
     expect(emailClient.messages).toHaveLength(2);
     expect(emailClient.messages[1]?.text).toContain(
-      "https://app.example.com/reset-password?token=",
+      "https://app.example.invalid/reset-password?token=",
     );
   });
 
@@ -892,7 +940,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "unknown@example.com",
+          email: "unknown@example.invalid",
         }),
       }),
     );
@@ -915,7 +963,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -943,7 +991,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
         }),
       }),
     );
@@ -988,7 +1036,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           password: "password123",
         }),
       }),
@@ -999,6 +1047,7 @@ describe("App", () => {
       error: {
         code: "INVALID_CREDENTIALS",
         message: "Invalid email or password.",
+        requestId: expect.any(String),
       },
     });
 
@@ -1009,7 +1058,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           password: "newpassword123",
         }),
       }),
@@ -1017,7 +1066,7 @@ describe("App", () => {
     const newPasswordLoginBody = await newPasswordLoginResponse.json();
 
     expect(newPasswordLoginResponse.status).toBe(200);
-    expect(newPasswordLoginBody.user.email).toBe("owner@example.com");
+    expect(newPasswordLoginBody.user.email).toBe("owner@example.invalid");
     expect(newPasswordLoginResponse.headers.get("set-cookie")).toContain(
       `${config.sessionCookieName}=`,
     );
@@ -1037,7 +1086,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -1059,7 +1108,7 @@ describe("App", () => {
     );
 
     const localUser = await instance.repositories.userRepository.findByEmail(
-      "owner@example.com",
+      "owner@example.invalid",
     );
     const googleResponse = await instance.app.handle(
       new Request("http://localhost/api/v1/auth/providers/google", {
@@ -1100,7 +1149,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -1122,7 +1171,7 @@ describe("App", () => {
     );
 
     const localUser = await instance.repositories.userRepository.findByEmail(
-      "owner@example.com",
+      "owner@example.invalid",
     );
     const appleResponse = await instance.app.handle(
       new Request("http://localhost/api/v1/auth/providers/apple", {
@@ -1219,7 +1268,7 @@ describe("App", () => {
     const getBody = await getResponse.json();
 
     expect(getResponse.status).toBe(200);
-    expect(getBody.account.email).toBe("owner@example.com");
+    expect(getBody.account.email).toBe("owner@example.invalid");
 
     const patchContext = await createAuthenticatedRequest("/api/v1/account", {
       body: JSON.stringify({
@@ -1252,6 +1301,7 @@ describe("App", () => {
       error: {
         code: "UNTRUSTED_ORIGIN",
         message: "Cross-site browser requests are not allowed for this endpoint.",
+        requestId: expect.any(String),
       },
     });
   });
@@ -1339,7 +1389,7 @@ describe("App", () => {
     const getBody = await getResponse.json();
 
     expect(getResponse.status).toBe(200);
-    expect(getBody.account.email).toBe("owner@example.com");
+    expect(getBody.account.email).toBe("owner@example.invalid");
 
     const patchContext = await createAuthenticatedRequest("/api/v1/account", {
       method: "PATCH",
@@ -1364,7 +1414,7 @@ describe("App", () => {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        confirmEmail: "someone-else@example.com",
+        confirmEmail: "someone-else@example.invalid",
       }),
     });
     const response = await app.handle(request);
@@ -1374,6 +1424,7 @@ describe("App", () => {
       error: {
         code: "EMAIL_CONFIRMATION_MISMATCH",
         message: "Confirmation email does not match the current account.",
+        requestId: expect.any(String),
       },
     });
   });
@@ -1391,7 +1442,7 @@ describe("App", () => {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          email: "owner@example.com",
+          email: "owner@example.invalid",
           name: "Owner",
           password: "password123",
         }),
@@ -1412,7 +1463,7 @@ describe("App", () => {
     );
     const cookie = verifyResponse.headers.get("set-cookie")!;
     const user = await instance.repositories.userRepository.findByEmail(
-      "owner@example.com",
+      "owner@example.invalid",
     );
 
     const response = await instance.app.handle(
@@ -1423,13 +1474,15 @@ describe("App", () => {
           cookie,
         },
         body: JSON.stringify({
-          confirmEmail: "owner@example.com",
+          confirmEmail: "owner@example.invalid",
         }),
       }),
     );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
+      accountReference: expect.stringMatching(/^[a-f0-9]{64}$/),
+      cleanupQueued: 0,
       success: true,
     });
     expect(await instance.repositories.userRepository.findById(user!.id)).toBeNull();
@@ -1450,7 +1503,7 @@ describe("App", () => {
     expect(instance.database.sql).toBeNull();
 
     const user = await instance.repositories.userRepository.create({
-      email: "memory@example.com",
+      email: "memory@example.invalid",
       emailVerified: true,
       name: "Memory User",
     });
