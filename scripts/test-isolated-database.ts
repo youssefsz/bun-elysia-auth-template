@@ -11,7 +11,7 @@ if (!allowedHosts.has(parsed.hostname) || (productionHost && parsed.hostname ===
   throw new Error("Refusing to create a test database on a host or database not explicitly marked safe.");
 }
 
-const databaseName = `platform_${crypto.randomUUID().replaceAll("-", "")}_test`;
+const databaseName = `mobile_backend_starter_${crypto.randomUUID().replaceAll("-", "")}_test`;
 const databaseUrl = new URL(adminUrl);
 databaseUrl.pathname = `/${databaseName}`;
 const admin = postgres(adminUrl, { max: 1 });

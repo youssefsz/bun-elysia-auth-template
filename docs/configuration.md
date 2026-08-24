@@ -5,18 +5,18 @@ This table is generated from `.env.example`. Comments in that file define units,
 | Variable | Contract |
 | --- | --- |
 | `NODE_ENV` | Default/example: `development` |
-| `APP_NAME` | Default/example: `Example App` |
-| `SERVICE_NAME` | Default/example: `platform-api` |
+| `APP_NAME` | Default/example: `Mobile Backend Starter` |
+| `SERVICE_NAME` | Default/example: `mobile-backend-starter` |
 | `SERVER_HOST` | Default/example: `0.0.0.0` |
 | `PORT` | Default/example: `3000` |
 | `APP_PUBLIC_URL` | Default/example: `http://localhost:3000` |
 | `FRONTEND_PUBLIC_URL` | Default/example: `http://localhost:5173` |
-| `DATABASE_URL` | Default/example: `postgres://postgres:postgres@localhost:5432/platform_dev` |
+| `DATABASE_URL` | Default/example: `postgres://postgres:postgres@localhost:5432/mobile_backend_starter_dev` |
 | `DATABASE_POOL_MAX` | Default/example: `5` |
 | `DATABASE_POOL_IDLE_TIMEOUT_SECONDS` | Default/example: `20` |
 | `SESSION_SECRET` | Default/example: `dev-session-secret-change-me-before-production` |
-| `SESSION_ISSUER` | Default/example: `bun-elysia-platform` |
-| `SESSION_COOKIE_NAME` | Default/example: `platform_session` |
+| `SESSION_ISSUER` | Default/example: `mobile-backend-starter` |
+| `SESSION_COOKIE_NAME` | Default/example: `mobile_backend_starter_session` |
 | `SESSION_COOKIE_SAME_SITE` | Default/example: `lax` |
 | `SESSION_TTL_SECONDS` | Default/example: `604800` |
 | `CORS_ORIGINS` | Default/example: `http://localhost:5173,http://localhost:3000` |
@@ -25,7 +25,7 @@ This table is generated from `.env.example`. Comments in that file define units,
 | `PRIVACY_REFERENCE_HMAC_SECRET` | Default/example: `dev-privacy-secret-change-me-before-production` |
 | `RESEND_API_KEY` | Required when its feature is enabled, or optional. |
 | `RESEND_FROM_EMAIL` | Required when its feature is enabled, or optional. |
-| `RESEND_FROM_NAME` | Default/example: `Example App` |
+| `RESEND_FROM_NAME` | Default/example: `Mobile Backend Starter` |
 | `EMAIL_VERIFICATION_FRONTEND_PATH` | Default/example: `/verify-email` |
 | `PASSWORD_RESET_FRONTEND_PATH` | Default/example: `/reset-password` |
 | `EMAIL_VERIFICATION_TTL_SECONDS` | Default/example: `86400` |
@@ -55,7 +55,7 @@ This table is generated from `.env.example`. Comments in that file define units,
 | `RATE_LIMIT_WEBHOOK_PER_MINUTE` | Default/example: `300` |
 | `ADMIN_BOOTSTRAP_USERNAME` | Required when its feature is enabled, or optional. |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Required when its feature is enabled, or optional. |
-| `ADMIN_SESSION_COOKIE_NAME` | Default/example: `platform_admin_session` |
+| `ADMIN_SESSION_COOKIE_NAME` | Default/example: `mobile_backend_starter_admin_session` |
 | `ADMIN_SESSION_IDLE_TTL_SECONDS` | Default/example: `1800` |
 | `ADMIN_SESSION_ABSOLUTE_TTL_SECONDS` | Default/example: `28800` |
 | `REVENUECAT_API_BASE_URL` | Default/example: `https://api.revenuecat.com/v2` |
@@ -87,5 +87,5 @@ This table is generated from `.env.example`. Comments in that file define units,
 | `ANALYTICS_LEASE_SECONDS` | Default/example: `60` |
 | `ANALYTICS_REFRESH_INTERVAL_SECONDS` | Default/example: `300` |
 | `ANALYTICS_CORRECTION_WINDOW_DAYS` | Default/example: `7` |
-| `COMPOSE_PROJECT_NAME` | Default/example: `platform-api` |
+| `COMPOSE_PROJECT_NAME` | Default/example: `mobile-backend-starter` |
 | `PUBLIC_API_HOSTNAME` | Default/example: `api.example.invalid` |

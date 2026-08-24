@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Bun Elysia Platform API",
+    "title": "Mobile Backend Starter API",
     "version": "1.0.0",
-    "description": "Backend-only reusable platform API. Optional routes exist only when their module is enabled.",
+    "description": "Reusable Bun and Elysia API for mobile applications. Optional routes exist only when their module is enabled.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -23,7 +23,7 @@
   "paths": {
     "/": {
       "get": {
-        "operationId": "platform_get_",
+        "operationId": "core_get_",
         "parameters": [],
         "responses": {
           "200": {
@@ -51,13 +51,13 @@
         "security": [],
         "summary": "Read service status",
         "tags": [
-          "platform"
+          "core"
         ]
       }
     },
     "/api": {
       "get": {
-        "operationId": "platform_get_api",
+        "operationId": "core_get_api",
         "parameters": [],
         "responses": {
           "200": {
@@ -85,13 +85,13 @@
         "security": [],
         "summary": "List API versions",
         "tags": [
-          "platform"
+          "core"
         ]
       }
     },
     "/api/v1": {
       "get": {
-        "operationId": "platform_get_api_v1",
+        "operationId": "core_get_api_v1",
         "parameters": [],
         "responses": {
           "200": {
@@ -119,13 +119,13 @@
         "security": [],
         "summary": "Read API index",
         "tags": [
-          "platform"
+          "core"
         ]
       }
     },
     "/health": {
       "get": {
-        "operationId": "platform_get_health",
+        "operationId": "core_get_health",
         "parameters": [],
         "responses": {
           "200": {
@@ -153,7 +153,7 @@
         "security": [],
         "summary": "Read health status",
         "tags": [
-          "platform"
+          "core"
         ]
       }
     },
@@ -2291,7 +2291,7 @@
       "adminSessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "platform_admin_session"
+        "name": "mobile_backend_starter_admin_session"
       },
       "bearerSession": {
         "type": "http",
@@ -2301,7 +2301,7 @@
       "userSessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "platform_session"
+        "name": "mobile_backend_starter_session"
       }
     }
   }

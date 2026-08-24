@@ -28,7 +28,7 @@ The script builds the inactive color, runs migrations, waits for its container h
 
 Set pool size relative to the number of replicas and the server connection budget. `DATABASE_POOL_IDLE_TIMEOUT_SECONDS` is expressed in seconds. PostgreSQL is required in production and for admin, RevenueCat, and analytics.
 
-Database tests are isolated. The test runner refuses unapproved hosts and configured production host/database names, creates a random `platform_<uuid>_test` database, and drops it in `finally`.
+Database tests are isolated. The test runner refuses unapproved hosts and configured production host/database names, creates a random `mobile_backend_starter_<uuid>_test` database, and drops it in `finally`.
 
 ## Worker recovery
 

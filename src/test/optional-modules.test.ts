@@ -18,7 +18,7 @@ describe("optional modules", () => {
   });
 
   test("admin without billing omits manual-entitlement routes", async () => {
-    const instance = createApp({ config: createTestConfig({ adminEnabled: true, databaseUrl: "postgres://platform:platform@127.0.0.1:1/platform_route_test" }), initializeServices: false, startWorkers: false });
+    const instance = createApp({ config: createTestConfig({ adminEnabled: true, databaseUrl: "postgres://starter:starter@127.0.0.1:1/mobile_backend_starter_route_test" }), initializeServices: false, startWorkers: false });
     const registered = paths(instance.app);
     expect(registered.has("/api/v1/admin/users/:id/entitlements")).toBe(false);
     expect(registered.has("/api/v1/admin/admins")).toBe(true);

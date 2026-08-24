@@ -1,5 +1,6 @@
 {
-  "name": "bun-elysia-platform-template",
+  "name": "mobile-backend-starter",
+  "description": "Reusable Bun and Elysia backend starter for mobile applications.",
   "version": "1.0.0",
   "scripts": {
     "apple:configure": "bun run scripts/configure-apple-sign-in.ts",

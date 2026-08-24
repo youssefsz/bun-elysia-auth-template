@@ -1,6 +1,6 @@
-# Bun Elysia platform template
+# Mobile Backend Starter
 
-A backend-only platform foundation built with Bun, Elysia, TypeScript, PostgreSQL, Drizzle, Zod, `jose`, and UUID v7.
+A reusable backend for mobile apps built with Bun, Elysia, TypeScript, PostgreSQL, Drizzle, Zod, `jose`, and UUID v7.
 
 The base API provides email/password, Google, and Apple authentication; cookie and bearer sessions; account export and deletion; exact-origin browser protection; request IDs; structured errors; rate limits; and memory-backed unit tests. Admin/RBAC, RevenueCat entitlements, telemetry, and analytics are independent opt-in modules.
 
