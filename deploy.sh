@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-project_name="${COMPOSE_PROJECT_NAME:-platform-api}"
+project_name="${COMPOSE_PROJECT_NAME:-mobile-backend-starter}"
 max_attempts=60
 
 if docker compose version >/dev/null 2>&1; then

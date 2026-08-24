@@ -17,7 +17,7 @@ export class AdminRepository {
     }
     if (!bootstrap) return;
     await this.db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('platform_admin_bootstrap', 0))`);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('mobile_backend_starter_admin_bootstrap', 0))`);
       const [{ total }] = await tx.select({ total: count() }).from(adminAccountsTable);
       if (Number(total) > 0) return;
       const [role] = await tx.select().from(adminRolesTable).where(eq(adminRolesTable.name, "Super Admin")).limit(1);
@@ -147,7 +147,7 @@ export class AdminRepository {
       const target = await tx.query.adminAccountsTable.findFirst({ where: eq(adminAccountsTable.id, input.adminId) });
       if (!target) throw new Error("ADMIN_NOT_FOUND");
       if (input.status === "disabled" && target.status === "active") {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('platform_last_super_admin', 0))`);
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('mobile_backend_starter_last_super_admin', 0))`);
         const superRole = await tx.query.adminRolesTable.findFirst({ where: eq(adminRolesTable.name, "Super Admin") });
         const assigned = superRole ? await tx.query.adminAccountRolesTable.findFirst({ where: and(eq(adminAccountRolesTable.adminId, input.adminId), eq(adminAccountRolesTable.roleId, superRole.id)) }) : null;
         if (assigned) {
@@ -174,7 +174,7 @@ export class AdminRepository {
   assignAdminRoles(input: { actorAdminId: string; adminId: string; idempotencyKey: string; reason: string; requestHash: string; roleIds: string[] }) {
     const roleIds = [...new Set(input.roleIds)];
     return this.privileged({ action: "admin.roles_updated", adminId: input.actorAdminId, changes: { roleIds }, idempotencyKey: input.idempotencyKey, reason: input.reason, requestHash: input.requestHash, targetId: input.adminId, targetType: "admin_account" }, async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('platform_last_super_admin', 0))`);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('mobile_backend_starter_last_super_admin', 0))`);
       const target = await tx.query.adminAccountsTable.findFirst({ where: eq(adminAccountsTable.id, input.adminId) });
       if (!target) throw new Error("ADMIN_NOT_FOUND");
       const roles = await tx.select({ id: adminRolesTable.id, name: adminRolesTable.name }).from(adminRolesTable).where(inArray(adminRolesTable.id, roleIds));

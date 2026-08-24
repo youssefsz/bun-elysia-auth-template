@@ -46,7 +46,7 @@ describe("configuration", () => {
         ...loadConfig(),
         adminEnabled,
         analyticsEnabled,
-        databaseUrl: adminEnabled || revenueCatEnabled ? "postgres://platform:platform@localhost/platform_test" : undefined,
+        databaseUrl: adminEnabled || revenueCatEnabled ? "postgres://starter:starter@localhost/mobile_backend_starter_test" : undefined,
         envName: "test" as const,
         isProduction: false,
         revenueCatAllowedAppIds: [],

@@ -12,6 +12,9 @@ describe("TokenVault", () => {
     expect(first).toStartWith("v1.");
     expect(first).not.toBe(second);
     expect(await vault.decrypt(first)).toBe("refresh-token");
-    await expect(vault.decrypt(`${first.slice(0, -1)}x`)).rejects.toBeInstanceOf(AppError);
+    const [version, iv, encodedCiphertext] = first.split(".");
+    const tamperedCiphertext = Buffer.from(encodedCiphertext!, "base64url");
+    tamperedCiphertext[0] ^= 1;
+    await expect(vault.decrypt(`${version}.${iv}.${tamperedCiphertext.toString("base64url")}`)).rejects.toBeInstanceOf(AppError);
   });
 });

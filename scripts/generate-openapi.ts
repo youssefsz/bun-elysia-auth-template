@@ -27,16 +27,16 @@ for (const route of routeManifest) {
 
 const document = {
   openapi: "3.1.0",
-  info: { title: "Bun Elysia Platform API", version: "1.0.0", description: "Backend-only reusable platform API. Optional routes exist only when their module is enabled.", license: { name: "MIT", identifier: "MIT" } },
+  info: { title: "Mobile Backend Starter API", version: "1.0.0", description: "Reusable Bun and Elysia API for mobile applications. Optional routes exist only when their module is enabled.", license: { name: "MIT", identifier: "MIT" } },
   servers: [{ url: "https://{hostname}", variables: { hostname: { default: "api.example.invalid", description: "Configured public API hostname" } } }],
   paths,
   components: {
     responses: { Error: { description: "Structured error response", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } } },
     schemas: { ErrorEnvelope: { type: "object", required: ["error"], properties: { error: { type: "object", required: ["code", "message", "requestId"], properties: { code: { type: "string" }, message: { type: "string" }, requestId: { type: "string" }, fieldErrors: { type: "array", items: { type: "object" } } } } } } },
     securitySchemes: {
-      adminSessionCookie: { type: "apiKey", in: "cookie", name: "platform_admin_session" },
+      adminSessionCookie: { type: "apiKey", in: "cookie", name: "mobile_backend_starter_admin_session" },
       bearerSession: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
-      userSessionCookie: { type: "apiKey", in: "cookie", name: "platform_session" },
+      userSessionCookie: { type: "apiKey", in: "cookie", name: "mobile_backend_starter_session" },
     },
   },
 };

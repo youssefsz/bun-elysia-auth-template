@@ -12,7 +12,7 @@ const config = {
   applePrivateKeyBase64: undefined,
   appleTeamId: undefined,
   appleTokenEncryptionKeyBase64: undefined,
-  databaseUrl: "postgres://platform:platform@127.0.0.1:1/platform_route_inventory",
+  databaseUrl: "postgres://starter:starter@127.0.0.1:1/mobile_backend_starter_route_inventory",
   envName: "test" as const,
   isProduction: false,
   revenueCatAllowedAppIds: ["app.placeholder.invalid"],

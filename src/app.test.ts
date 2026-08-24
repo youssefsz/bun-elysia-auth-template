@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createApp as createPlatformApp } from "./app";
+import { createApp as createBackendApp } from "./app";
 import { loadConfig } from "./config/env";
 import {
   AuthProviderRegistry,
@@ -28,10 +28,10 @@ const baseTestConfig = {
   resendFromEmail: undefined,
   resendFromName: "Example App",
   sessionCookieName: "auth_session",
-  sessionIssuer: "platform-test",
+  sessionIssuer: "mobile-backend-starter-test",
 };
 
-const createApp = (options: Parameters<typeof createPlatformApp>[0] = {}) => createPlatformApp({
+const createApp = (options: Parameters<typeof createBackendApp>[0] = {}) => createBackendApp({
   ...options,
   config: { ...baseTestConfig, ...options.config },
   startWorkers: false,
@@ -189,7 +189,7 @@ describe("App", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      service: "platform-api",
+      service: "mobile-backend-starter",
       status: "ok",
       version: "v1",
     });
@@ -298,7 +298,7 @@ describe("App", () => {
           ...createApp().config,
           envName: "production",
           isProduction: true,
-          databaseUrl: "postgres://platform:platform@localhost/platform",
+          databaseUrl: "postgres://starter:starter@localhost/mobile_backend_starter",
           privacyReferenceHmacSecret: "a-different-production-privacy-secret-value",
           sessionSecret: "dev-session-secret-change-me-before-production",
         },

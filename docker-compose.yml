@@ -1,4 +1,4 @@
-x-platform-service: &platform-service
+x-api-service: &api-service
   build: .
   env_file:
     - .env
@@ -29,33 +29,33 @@ x-platform-service: &platform-service
 
 services:
   blue:
-    <<: *platform-service
-    container_name: ${COMPOSE_PROJECT_NAME:-platform-api}-blue
+    <<: *api-service
+    container_name: ${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue
     environment:
       NODE_ENV: production
       PORT: "3000"
       INSTANCE_ID: blue
     labels:
       - traefik.enable=true
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.entrypoints=websecure
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.tls.certresolver=myresolver
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-blue.middlewares=default-chain@file
-      - traefik.http.services.${COMPOSE_PROJECT_NAME:-platform-api}-blue.loadbalancer.server.port=3000
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue.tls.certresolver=myresolver
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue.middlewares=default-chain@file
+      - traefik.http.services.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-blue.loadbalancer.server.port=3000
   green:
-    <<: *platform-service
-    container_name: ${COMPOSE_PROJECT_NAME:-platform-api}-green
+    <<: *api-service
+    container_name: ${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green
     environment:
       NODE_ENV: production
       PORT: "3000"
       INSTANCE_ID: green
     labels:
       - traefik.enable=true
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.entrypoints=websecure
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.tls.certresolver=myresolver
-      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-platform-api}-green.middlewares=default-chain@file
-      - traefik.http.services.${COMPOSE_PROJECT_NAME:-platform-api}-green.loadbalancer.server.port=3000
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green.rule=Host(`${PUBLIC_API_HOSTNAME:?PUBLIC_API_HOSTNAME is required}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green.tls.certresolver=myresolver
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green.middlewares=default-chain@file
+      - traefik.http.services.${COMPOSE_PROJECT_NAME:-mobile-backend-starter}-green.loadbalancer.server.port=3000
 
 networks:
   traefik:

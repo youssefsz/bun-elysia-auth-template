@@ -6,7 +6,7 @@ const userId = "019535d9-3df7-79fb-b466-fa907fa17f9e";
 describe("SessionService", () => {
   it("signs and verifies session tokens", async () => {
     const service = new SessionService({
-      sessionIssuer: "platform-test",
+      sessionIssuer: "mobile-backend-starter-test",
       sessionSecret: "super-secret",
       sessionTtlSeconds: 3600,
     });

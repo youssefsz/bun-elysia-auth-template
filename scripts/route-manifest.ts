@@ -1,15 +1,15 @@
 export interface RouteDefinition {
-  feature: "account" | "admin" | "analytics" | "auth" | "billing" | "platform" | "telemetry";
+  feature: "account" | "admin" | "analytics" | "auth" | "billing" | "core" | "telemetry";
   method: "delete" | "get" | "patch" | "post";
   path: string;
   summary: string;
 }
 
 export const routeManifest: RouteDefinition[] = [
-  { feature: "platform", method: "get", path: "/", summary: "Read service status" },
-  { feature: "platform", method: "get", path: "/api", summary: "List API versions" },
-  { feature: "platform", method: "get", path: "/api/v1", summary: "Read API index" },
-  { feature: "platform", method: "get", path: "/health", summary: "Read health status" },
+  { feature: "core", method: "get", path: "/", summary: "Read service status" },
+  { feature: "core", method: "get", path: "/api", summary: "List API versions" },
+  { feature: "core", method: "get", path: "/api/v1", summary: "Read API index" },
+  { feature: "core", method: "get", path: "/health", summary: "Read health status" },
   { feature: "auth", method: "post", path: "/api/v1/auth/register", summary: "Register with email and password" },
   { feature: "auth", method: "post", path: "/api/v1/auth/login", summary: "Sign in with email and password" },
   { feature: "auth", method: "post", path: "/api/v1/auth/verify-email/request", summary: "Request email verification" },

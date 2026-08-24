@@ -5,7 +5,7 @@ import { createTestConfig } from "./config";
 const describeDatabase = Bun.env.RUN_DATABASE_TESTS === "true" ? describe : describe.skip;
 const databaseUrl = Bun.env.DATABASE_URL;
 
-describeDatabase("isolated PostgreSQL platform contracts", () => {
+describeDatabase("isolated PostgreSQL database contracts", () => {
   test("rolls transactions back and enforces optimistic account updates", async () => {
     const instance = createApp({ config: createTestConfig({ databaseUrl }), initializeServices: false, startWorkers: false });
     try {
