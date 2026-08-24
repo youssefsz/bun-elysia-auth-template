@@ -1,13 +1,21 @@
 {
-  "name": "bun-elysia-auth-template",
+  "name": "bun-elysia-platform-template",
   "version": "1.0.0",
   "scripts": {
+    "apple:configure": "bun run scripts/configure-apple-sign-in.ts",
+    "config:generate": "bun run scripts/generate-config-reference.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "drizzle-kit migrate && bun run scripts/run-online-migrations.ts",
     "dev": "bun run --watch src/index.ts",
-    "frontend": "bun frontend/server.js",
+    "docs:lint": "bunx @redocly/cli@2.46.1 lint docs/api/openapi.yaml",
+    "docs:generate": "bun run scripts/generate-openapi.ts",
+    "docs:markdown": "bunx markdownlint-cli2@0.19.0 'docs/**/*.md' README.md OPERATIONS.md",
+    "docs:routes": "bun run scripts/verify-openapi-routes.ts",
     "start": "bun run src/index.ts",
-    "test": "bun test",
+    "test": "bun run test:unit",
+    "test:config": "bun test src/config/config.test.ts",
+    "test:database": "bun run scripts/test-isolated-database.ts",
+    "test:unit": "env -u DATABASE_URL RUN_DATABASE_TESTS=false NODE_ENV=test bun test --preload ./src/test/unit-environment.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

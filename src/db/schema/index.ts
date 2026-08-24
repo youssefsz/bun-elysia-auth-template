@@ -4,3 +4,7 @@ export * from "./email-verification-tokens";
 export * from "./local-auth-credentials";
 export * from "./password-reset-tokens";
 export * from "./users";
+export * from "./admin";
+export * from "./billing";
+export * from "./privacy";
+export * from "./telemetry";

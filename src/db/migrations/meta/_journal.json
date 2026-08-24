@@ -8,6 +8,34 @@
       "when": 1781460448877,
       "tag": "0000_auth_uuid_v7_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1787555374589,
+      "tag": "0001_platform_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787555387399,
+      "tag": "0002_admin_rbac",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1787555398599,
+      "tag": "0003_revenuecat_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1787555409867,
+      "tag": "0004_telemetry_analytics",
+      "breakpoints": true
     }
   ]
 }

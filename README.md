@@ -1,181 +1,87 @@
-# Bun Elysia Auth Template
+# Bun Elysia platform template
 
-[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
-[![Bun](https://img.shields.io/badge/runtime-Bun-000000?logo=bun)](https://bun.sh/)
-[![Elysia](https://img.shields.io/badge/framework-Elysia-1f2937)](https://elysiajs.com/)
-[![TypeScript](https://img.shields.io/badge/language-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Drizzle ORM](https://img.shields.io/badge/orm-Drizzle%20ORM-C5F74F?logo=drizzle&logoColor=black)](https://orm.drizzle.team/)
+A backend-only platform foundation built with Bun, Elysia, TypeScript, PostgreSQL, Drizzle, Zod, `jose`, and UUID v7.
 
-Production-ready authentication and account backend template built with Bun and Elysia. Includes local email and password auth, Google sign-in, Apple sign-in, JWT-backed sessions for cookies and bearer tokens, email verification, password reset flows, rate limiting, and PostgreSQL persistence with Drizzle ORM. The repository also includes a minimal static frontend for login and account dashboard testing.
+The base API provides email/password, Google, and Apple authentication; cookie and bearer sessions; account export and deletion; exact-origin browser protection; request IDs; structured errors; rate limits; and memory-backed unit tests. Admin/RBAC, RevenueCat entitlements, telemetry, and analytics are independent opt-in modules.
 
-## Features
+## Start locally
 
-- Email and password registration and login
-- Google and Apple sign-in with verified-email-only account linking
-- Frontend-first email verification flow
-- Frontend-first password reset flow
-- JWT-backed sessions usable through HTTP-only cookies or `Authorization: Bearer`
-- Multi-provider account linking for the same user
-- Account profile read, update, and delete endpoints
-- Logout and logout-all session invalidation support
-- PostgreSQL persistence with Drizzle ORM migrations
-- In-memory fallback when `DATABASE_URL` is not configured
-- Structured error responses, rate limiting, and request logging
-
-## Technologies Used
-
-- [Bun](https://bun.sh/) for runtime, package management, and testing
-- [Elysia](https://elysiajs.com/) for the HTTP API framework
-- [TypeScript](https://www.typescriptlang.org/) for type-safe application code
-- [PostgreSQL](https://www.postgresql.org/) for persistent storage
-- [Drizzle ORM](https://orm.drizzle.team/) and Drizzle Kit for schema management and migrations
-- [Zod](https://zod.dev/) for request validation
-- [jose](https://github.com/panva/jose) for JWT signing and verification
-- [Google Identity](https://developers.google.com/identity) for Google authentication
-- [Sign in with Apple](https://developer.apple.com/sign-in-with-apple/) for Apple authentication
-- [Resend](https://resend.com/) for transactional auth emails
-
-## What You Get
-
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/verify-email/request`
-- `POST /api/v1/auth/verify-email/confirm`
-- `POST /api/v1/auth/password-reset/request`
-- `POST /api/v1/auth/password-reset/confirm`
-- `POST /api/v1/auth/providers/google`
-- `POST /api/v1/auth/providers/apple`
-- `GET /api/v1/auth/session`
-- `POST /api/v1/auth/logout`
-- `POST /api/v1/auth/logout-all`
-- `GET /api/v1/account`
-- `PATCH /api/v1/account`
-- `DELETE /api/v1/account`
-
-Full request and response examples are documented in [API.md](./API.md).
-
-## Getting Started
-
-### Prerequisites
-
-- [Bun](https://bun.sh/) installed locally
-- PostgreSQL if you want persistent storage
-- A Google OAuth client if you want Google sign-in
-- Apple App IDs or Services IDs if you want Apple sign-in
-- A [Resend](https://resend.com/) account if you want email verification and password reset emails
-
-### Installation
+Requirements are Bun and PostgreSQL.
 
 ```bash
 bun install
 cp .env.example .env
-```
-
-Update `.env` with the values you need for your environment.
-
-### Run Database Migrations
-
-```bash
 bun run db:migrate
-```
-
-### Start the Development Server
-
-```bash
 bun run dev
 ```
 
-The API runs on `http://localhost:3000` by default.
+The development defaults serve the API at `http://localhost:3000`. PostgreSQL is mandatory in production. Memory repositories are used only when the database URL is absent in development or an explicit unit-test run.
 
-### Run the Static Frontend
+## Module layout
 
-In a second terminal:
-
-```bash
-bun run frontend
-```
-
-The frontend runs on `http://localhost:5173` and expects the API base URL `http://localhost:3000/api/v1` by default. Keep `CORS_ORIGINS=http://localhost:5173` in your environment when using it from the browser.
-
-The static client supports local email login, local signup, account dashboard actions, and Google sign-in. Google sign-in uses the included web client ID by default; set the same value in `GOOGLE_CLIENT_IDS` so the API accepts the returned ID token.
-
-## Available Scripts
-
-| Command | Description |
-| --- | --- |
-| `bun run dev` | Start the app in watch mode |
-| `bun run start` | Start the app once |
-| `bun run test` | Run the test suite |
-| `bun run typecheck` | Run TypeScript type checking |
-| `bun run db:generate` | Generate Drizzle migrations |
-| `bun run db:migrate` | Apply database migrations |
-
-## Configuration
-
-Use [.env.example](./.env.example) as the source of truth for local configuration. The most important variables are listed below.
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | No | PostgreSQL connection string. If omitted, the app falls back to in-memory repositories |
-| `SESSION_SECRET` | Yes | Secret used to sign session tokens. In production it must be unique and at least 32 characters long |
-| `CORS_ORIGINS` | Yes for browser clients | Exact allowed browser origins for `/api` routes. Wildcards are intentionally rejected |
-| `APP_PUBLIC_URL` | Yes unless `FRONTEND_PUBLIC_URL` is set | Public backend URL used for redirects and backend-hosted verification links |
-| `FRONTEND_PUBLIC_URL` | Recommended | Frontend URL used in verification and reset email links |
-| `GOOGLE_CLIENT_IDS` | Yes for Google auth | Comma-separated allowlist of Google OAuth client IDs allowed to mint ID tokens. `GOOGLE_CLIENT_ID` is still accepted as a legacy fallback |
-| `APPLE_CLIENT_IDS` | Yes for Apple auth | Comma-separated allowlist of Apple client IDs this backend accepts in the `aud` claim. For native mobile apps this is typically your app bundle identifiers. `APPLE_CLIENT_ID` is still accepted as a legacy fallback |
-| `RESEND_API_KEY` | Yes for auth emails | Resend API key |
-| `RESEND_FROM_EMAIL` | Yes for auth emails | Sender address for transactional emails |
-| `EMAIL_VERIFICATION_FRONTEND_PATH` | No | Frontend route for email verification |
-| `PASSWORD_RESET_FRONTEND_PATH` | No | Frontend route for password reset |
-| `SESSION_COOKIE_NAME` | No | Browser session cookie name |
-| `SESSION_COOKIE_SAME_SITE` | No | SameSite policy for the auth cookie. Defaults to `lax` |
-| `SESSION_TTL_SECONDS` | No | Session lifetime in seconds |
-| `RATE_LIMIT_AUTH_PER_MINUTE` | No | Rate limit for auth endpoints |
-| `RATE_LIMIT_AUTH_EMAIL_PER_MINUTE` | No | Rate limit for auth email requests |
-| `RATE_LIMIT_ACCOUNT_PER_MINUTE` | No | Rate limit for authenticated account routes |
-
-## Project Structure
+Every HTTP feature follows the same ownership rules. A file exists only when that responsibility applies:
 
 ```text
-src/
-  api/          Route definitions
-  config/       Environment and runtime configuration
-  core/         Auth, database, and email infrastructure
-  db/           Schema and migration files
-  domains/      Shared domain types
-  middleware/   Auth and security middleware
-  schemas/      Request validation schemas
-  services/     Business logic
-  utils/        Shared utilities
-frontend/
-  index.html    Static login and dashboard UI
-  styles.css    Minimal responsive styling
-  app.js        Browser-side API client
-  server.js     Local static file server
+src/modules/<feature>/
+  routes.ts       HTTP transport and Elysia composition
+  schemas.ts      HTTP request validation, never database tables
+  service.ts      Business rules and workers
+  repository.ts   Memory and PostgreSQL persistence adapters
+  types.ts        Feature-owned contracts
+  tests/          Feature-local unit and contract tests
 ```
 
-## Authentication Notes
+Modules without their own public route omit `routes.ts`. Read-only routes with no request body omit `schemas.ts`. Cross-feature application tests live under `src/test` or `src/app.test.ts`; focused tests stay inside the owning module.
 
-- Local sign-up sends a verification email before activating the account
-- Password reset links are intended to land in your frontend first
-- Google and Apple accounts are only linked automatically when the provider reports the email as verified
-- `POST /api/v1/auth/verify-email/confirm` is the source of truth for token redemption and sign-in
-- Auth success responses include a bearer token payload for native mobile clients while still setting the browser session cookie
-- Google sign-in should allowlist only your own client IDs, such as your iOS, Android, and web/server IDs
-- Apple sign-in should allowlist only your own Apple client IDs, and the mobile app should forward the one-time Apple display name when Apple provides it on first sign-in
-- Automatic account linking only happens when the normalized email string matches across providers; if a user chooses Apple's private relay email, that relay address is treated as a distinct email unless it exactly matches another login method
-- `POST /api/v1/auth/logout` clears the local browser cookie; native apps should discard the bearer token locally, or call `POST /api/v1/auth/logout-all` to revoke all active sessions server-side
-- `POST /api/v1/auth/password-reset/confirm` invalidates existing sessions after a successful password change
-- Sensitive cookie-backed browser writes reject cross-site `Origin` and `Referer` headers
-- Auth emails require an explicit `APP_PUBLIC_URL` or `FRONTEND_PUBLIC_URL`; the server no longer derives public links from request headers
+Shared HTTP, logging, IDs, workers, and database transaction infrastructure lives under `src/core`. Physical Drizzle tables are intentionally centralized under `src/db/schema`, with generated SQL and snapshots under `src/db/migrations`. A feature owns its table definitions logically, but database artifacts stay centralized so Drizzle Kit sees one canonical schema graph and generates reliable snapshots.
 
-## Author
+`src/composition` contains the narrow wiring that must join more than one feature, such as the shared account and authentication transaction boundary. Feature modules do not own that cross-feature code.
 
-Created and maintained by [Youssef Dhibi](https://dhibi.tn).
+## Optional modules
 
-GitHub: [@youssefsz](https://github.com/youssefsz)
+All optional flags default to `false`.
+
+- `ADMIN_ENABLED` adds separate administrator identities, sessions, RBAC, audit, and operations routes. It requires PostgreSQL.
+- `REVENUECAT_ENABLED` adds one configurable premium entitlement, REST reconciliation, webhook processing, and external cleanup. It requires PostgreSQL and all documented RevenueCat credentials.
+- `TELEMETRY_ENABLED` adds strict, privacy-limited event batch ingestion.
+- `ANALYTICS_ENABLED` adds durable aggregate recomputation and admin analytics routes. It requires admin.
+
+Disabled modules register no routes and start no workers. See [.env.example](./.env.example), the generated [configuration reference](./docs/configuration.md), and each [module note](./docs/modules).
+
+## Database workflow
+
+Change table definitions only in `src/db/schema`, then generate migration SQL and snapshots together:
+
+```bash
+bun run db:generate -- --name meaningful_change
+```
+
+Review both the SQL file and `src/db/migrations/meta/*_snapshot.json`. Never hand-author a transactional Drizzle migration without updating its journal and snapshot. Online `CREATE INDEX CONCURRENTLY` statements are the sole exception and live in `src/db/online-migrations`; `bun run db:migrate` applies generated migrations first and online migrations second.
+
+Database tests never use the development database. Copy `.env.test.example` to `.env.test`, then the runner creates, migrates, tests, terminates sessions for, and drops a random database.
+
+## Verification
+
+```bash
+bun run typecheck
+bun run test:unit
+bun run test:database
+bun run test:config
+bun run docs:lint
+bun run docs:markdown
+bun run docs:routes
+git diff --check
+```
+
+`test:unit` clears `DATABASE_URL` at the process boundary. `test:database` reads only `TEST_DATABASE_ADMIN_URL` and refuses hosts outside `TEST_DATABASE_ALLOWED_HOSTS`.
+
+## API and operations
+
+- [OpenAPI document](./docs/api/openapi.yaml)
+- [API conventions](./docs/api/conventions.md)
+- [Error contract](./docs/api/errors.md)
+- [Operations guide](./OPERATIONS.md)
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
+MIT. See [LICENSE](./LICENSE).

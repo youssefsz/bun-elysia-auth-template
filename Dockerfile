@@ -1,27 +1,12 @@
-# ============================================
-# Backend - Dockerfile
-# Uses Bun runtime for blazing fast performance
-# ============================================
-
-FROM oven/bun:1-slim AS base
+FROM oven/bun:1-slim
 
 WORKDIR /app
-
-# Copy package files first for better layer caching
-COPY package.json bun.lock* ./
-
-# Install dependencies
-# Keep dev dependencies available because deploy-time migrations use drizzle-kit.
+COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
-
-# Copy source files
 COPY . .
 
-# Expose the port
-EXPOSE 3000
-
-# Set production environment
 ENV NODE_ENV=production
+EXPOSE 3000
+STOPSIGNAL SIGTERM
 
-# Start the server
 CMD ["bun", "run", "src/index.ts"]
